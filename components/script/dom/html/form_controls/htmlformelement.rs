@@ -1161,6 +1161,7 @@ impl HTMLFormElement {
 
         // 4. Queue an element task on the DOM manipulation task source
         // given the form element and the following steps:
+        let trusted_doc = Trusted::new(&*document);
         let form = Trusted::new(self);
         let window = Trusted::new(target);
         let task = task!(navigate_to_form_planned_navigation: move |cx| {
@@ -1177,13 +1178,16 @@ impl HTMLFormElement {
                 return;
             }
 
+            let source_doc = trusted_doc.root();
             // 4.2 Navigate targetNavigable to url
             let _ = navigate(
                 cx,
                 &window.root(),
+                &source_doc,
                 history_handling,
                 false,
                 load_data,
+                false,
             );
         });
 

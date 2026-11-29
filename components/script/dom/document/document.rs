@@ -345,12 +345,15 @@ impl RefreshRedirectDue {
             return;
         }
         let load_data = window.load_data_for_document(self.url, window.pipeline_id());
+        let src_doc = window.Document();
         let _ = navigate(
             cx,
             window,
+            &src_doc,
             NavigationHistoryBehavior::Replace,
             false,
             load_data,
+            false,
         );
     }
 }

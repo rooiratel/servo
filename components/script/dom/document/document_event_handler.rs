@@ -3201,9 +3201,10 @@ impl DocumentEventHandler {
 
         let target_window = target_document.window();
         let target = Trusted::new(target_window);
+        let source_doc = Trusted::new(&*self.window.Document());
         let load_data = LoadData::new_for_new_unrelated_webview(url);
         let task = task!(open_link_in_new_webview: move |cx| {
-            let _ = navigate(cx, &target.root(), NavigationHistoryBehavior::Replace, false, load_data);
+            let _ = navigate(cx, &target.root(), &source_doc.root(), NavigationHistoryBehavior::Replace, false, load_data, false);
         });
         target_document
             .owner_global()

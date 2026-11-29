@@ -10,6 +10,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::dom::bindings::error::{Error, ErrorResult};
+use crate::dom::document::{AbortReason, Document};
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::Sender;
 use embedder_traits::ViewportDetails;
@@ -41,7 +42,6 @@ use url::Position;
 use crate::dom::bindings::codegen::Bindings::HTMLIFrameElementBinding::HTMLIFrameElementMethods;
 use crate::dom::bindings::codegen::Bindings::WindowBinding::WindowMethods;
 use crate::dom::bindings::refcounted::Trusted;
-use crate::dom::document::AbortReason;
 use crate::dom::element::Element;
 use crate::dom::html::htmliframeelement::HTMLIFrameElement;
 use crate::dom::node::node::NodeTraits;
@@ -376,11 +376,17 @@ fn navigate_to_fragment(
 pub(crate) fn navigate(
     cx: &mut JSContext,
     window: &Window,
+    source_doc: &Document,
     history_handling: NavigationHistoryBehavior,
     force_reload: bool,
     mut load_data: LoadData,
+    exceptions_enabled: bool,
 ) -> ErrorResult {
     let document = window.Document();
+
+    // Where is Step 1.?
+    // according to the spec:
+    // Let cspNavigationType be "form-submission" if formDataEntryList is non-null; otherwise "other".
 
     // <https://html.spec.whatwg.org/multipage/#process-a-navigate-fetch>
     if force_reload {

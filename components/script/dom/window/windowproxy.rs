@@ -611,19 +611,21 @@ impl WindowProxy {
 
                 // Step 15.5 Otherwise, navigate targetNavigable to urlRecord using sourceDocument,
                 // with referrerPolicy set to referrerPolicy and exceptionsEnabled set to true.
-                // FIXME: exceptionsEnabled not used.
                 let mut load_data =
                     target_window.load_data_for_document(url_record, source_document.pipeline_id());
                 load_data.referrer = referrer;
                 load_data.referrer_policy = referrer_policy;
                 load_data.has_trustworthy_ancestor_origin = has_trustworthy_ancestor_origin;
 
+                
                 navigate(
                     cx,
                     target_window,
+                    &source_document,
                     NavigationHistoryBehavior::Replace,
                     false,
                     load_data,
+                    true,
                 )?;
             }
         } else {
@@ -639,9 +641,11 @@ impl WindowProxy {
                 navigate(
                     cx,
                     target_window,
+                    &source_document,
                     NavigationHistoryBehavior::Push,
                     false,
                     load_data,
+                    true,
                 )?;
             }
         }

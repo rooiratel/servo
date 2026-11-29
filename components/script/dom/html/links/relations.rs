@@ -506,6 +506,7 @@ pub(crate) fn follow_hyperlink(
             document.creation_sandboxing_flag_set_considering_parent_iframe(),
         );
         debug!("following hyperlink to {}", load_data.url);
-        let _ = navigate(cx, target_window, history_handling, false, load_data);
+        // document is source_document
+        let _ = navigate(cx, target_window, &document, history_handling, false, load_data, false);
     };
 }
