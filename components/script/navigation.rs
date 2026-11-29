@@ -9,6 +9,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use crate::dom::bindings::error::{Error, ErrorResult};
 use content_security_policy::sandboxing_directive::SandboxingFlagSet;
 use crossbeam_channel::Sender;
 use embedder_traits::ViewportDetails;
@@ -378,7 +379,7 @@ pub(crate) fn navigate(
     history_handling: NavigationHistoryBehavior,
     force_reload: bool,
     mut load_data: LoadData,
-) {
+) -> ErrorResult {
     let document = window.Document();
 
     // <https://html.spec.whatwg.org/multipage/#process-a-navigate-fetch>
@@ -405,7 +406,7 @@ pub(crate) fn navigate(
         pipeline_id == active &&
         document.is_prompting_or_unloading()
     {
-        return;
+        return Ok(());
     }
 
     // Step 12. If historyHandling is "auto", then:
@@ -457,7 +458,7 @@ pub(crate) fn navigate(
         // userInvolvement, sourceElement, navigationAPIState, and navigationId.
         navigate_to_fragment(cx, window, &load_data.url, history_handling);
         // Step 14.2. Return.
-        return;
+        return Ok(());
     }
 
     // Step 15. If navigable's parent is non-null, then set navigable's is delaying load events to true.
@@ -492,7 +493,7 @@ pub(crate) fn navigate(
         };
         let Some(initiator_window) = ScriptThread::find_window(initiator_pipeline_id) else {
             warn!("Can't find global for navigation initiator");
-            return;
+            return Ok(());
         };
 
         let target_window = Trusted::new(window);
@@ -524,7 +525,7 @@ pub(crate) fn navigate(
             .navigation_and_traversal_task_source()
             .queue(task);
         // Step 20.2. Return.
-        return;
+        return Ok(());
     }
 
     // Step 23. If sourceDocument is navigable's container document, then reserve deferred
@@ -548,7 +549,7 @@ pub(crate) fn navigate(
         // status is "canceled", and url is url.
         // TODO
         // Step 24.2.2. Abort these steps.
-        return;
+        return Ok(());
     }
 
     // Step 24.4. Queue a global task on the navigation and traversal task source given
@@ -571,6 +572,8 @@ pub(crate) fn navigate(
         history_handling,
         target_snapshot_params,
     ));
+
+    Ok(())
 }
 
 /// <https://html.spec.whatwg.org/multipage/#determining-the-creation-sandboxing-flags>

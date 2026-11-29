@@ -128,7 +128,7 @@ impl Location {
             history_handling
         };
         // Step 4. Navigate navigable to url using sourceDocument, with exceptionsEnabled set to true and historyHandling set to historyHandling.
-        navigate(cx, navigable, history_handling, false, load_data);
+        let _ = navigate(cx, navigable, history_handling, false, load_data);
     }
 
     /// Navigate the relevant `Document`'s browsing context.
@@ -205,7 +205,7 @@ impl Location {
             source_document.has_trustworthy_ancestor_origin(),
             source_document.creation_sandboxing_flag_set_considering_parent_iframe(),
         );
-        navigate(cx, window, history_handling, reload_triggered, load_data);
+        let _ = navigate(cx, window, history_handling, reload_triggered, load_data);
     }
 
     /// Get if this `Location`'s [relevant `Document`][1] is non-null.

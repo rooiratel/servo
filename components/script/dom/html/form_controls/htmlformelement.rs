@@ -1178,13 +1178,13 @@ impl HTMLFormElement {
             }
 
             // 4.2 Navigate targetNavigable to url
-            navigate(
+            let _ = navigate(
                 cx,
                 &window.root(),
                 history_handling,
                 false,
                 load_data,
-            )
+            );
         });
 
         // 5. Set the form's planned navigation to the just-queued task.

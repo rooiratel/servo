@@ -624,7 +624,7 @@ impl WindowProxy {
                     NavigationHistoryBehavior::Replace,
                     false,
                     load_data,
-                );
+                )?;
             }
         } else {
             // Step 16. Otherwise:
@@ -642,7 +642,7 @@ impl WindowProxy {
                     NavigationHistoryBehavior::Push,
                     false,
                     load_data,
-                );
+                )?;
             }
         }
 
