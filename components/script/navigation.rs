@@ -404,6 +404,14 @@ pub(crate) fn navigate(
 
     // TODO: Important re security. See https://github.com/servo/servo/issues/23373
     // Step 5. check that the source browsing-context is "allowed to navigate" this window.
+    if !allowed_by_sandboxing_to_nav(source_doc, window, load_data.has_transient_activation,) {
+        return if exceptions_enabled {
+            Err(Error::Security(None))
+        } else {
+            Ok(())
+        };
+    }
+
 
     // Step 4 and 5
     let pipeline_id = window.pipeline_id();
@@ -580,6 +588,109 @@ pub(crate) fn navigate(
     ));
 
     Ok(())
+}
+
+/// <https://html.spec.whatwg.org/multipage/browsing-the-web.html#preventing-navigation>
+fn allowed_by_sandboxing_to_nav(
+    source_doc: &Document,
+    target_window: &Window,
+    has_transient_activation: bool,
+) -> bool {
+
+    // A navigable source is allowed by sandboxing to navigate a second navigable target, given a source snapshot params sourceSnapshotParams, if the following steps return true:
+
+    // 1. If source is target, then return true.
+    let source_proxy = source_doc.window().window_proxy();
+    let target_proxy = target_window.window_proxy();
+
+    if source_proxy.browsing_context_id() == target_proxy.browsing_context_id(){
+        return true;
+    }
+
+    // 2. If source is an ancestor of target, then return true.
+    if is_source_ancestor_of_target(&source_proxy, &target_proxy){
+        return true;
+    }
+
+
+    // top-level traversable = traversable with null parent
+    let target_is_top_level_traversable = target_proxy.parent().is_some();
+
+    // 3. If target is an ancestor of source:
+    if is_source_ancestor_of_target(&target_proxy, &source_proxy){
+       // 3.1 If target is not a top-level traversable, then return true.
+
+        if target_is_top_level_traversable {
+            return true;
+        }
+
+        let sandbox_flags = source_doc.active_sandboxing_flag_set();
+
+        //3.2 If sourceSnapshotParams's has transient activation is true,  and sourceSnapshotParams's sandboxing flags's sandboxed top-level navigation with user activation browsing context flag is set, then return false.
+        if has_transient_activation &&
+            sandbox_flags.contains(
+                SandboxingFlagSet::SANDBOXED_TOP_LEVEL_NAVIGATION_WITH_USER_ACTIVATION_BROWSING_CONTEXT_FLAG,
+            )
+        {
+            return false;
+        }
+        //3.3 If sourceSnapshotParams's has transient activation is false, and sourceSnapshotParams's sandboxing flags's sandboxed top-level navigation without user activation browsing context flag is set, then return false.
+        if !has_transient_activation &&
+            sandbox_flags.contains(
+                SandboxingFlagSet::SANDBOXED_TOP_LEVEL_NAVIGATION_WITHOUT_USER_ACTIVATION_BROWSING_CONTEXT_FLAG,
+            )
+        {
+            return false;
+        }
+
+        // 3.4 Return true.
+        return true;
+    }
+
+    // 4. If target is a top-level traversable:
+        if target_is_top_level_traversable {
+        // 4.1 If source is the one permitted sandboxed navigator of target, then return true.
+        // TODO not sure how to impl 4.1
+
+        // 4.2 If sourceSnapshotParams's sandboxing flags's sandboxed navigation browsing context flag is set, then return false.
+            if source_doc
+                .active_sandboxing_flag_set()
+                .contains(SandboxingFlagSet::SANDBOXED_NAVIGATION_BROWSING_CONTEXT_FLAG)
+            {
+                return false;
+            }
+
+        // 4.3 Return true.
+            return true;
+        }
+
+    // 5. If sourceSnapshotParams's sandboxing flags's sandboxed navigation browsing context flag is set, then return false.
+        if source_doc
+                .active_sandboxing_flag_set()
+                .contains(SandboxingFlagSet::SANDBOXED_NAVIGATION_BROWSING_CONTEXT_FLAG)
+            {
+                return false;
+            }
+
+
+    // 6. Return true.
+    return true;
+}
+
+// TODO better name?
+fn is_source_ancestor_of_target(source: &WindowProxy, target: &WindowProxy) -> bool {
+    let source_id = source.browsing_context_id();
+
+    let mut ancestor = target.parent();
+
+    while let Some(proxy) = ancestor {
+        if proxy.browsing_context_id() == source_id {
+            return true;
+        }
+        ancestor = proxy.parent();
+    }
+
+    false
 }
 
 /// <https://html.spec.whatwg.org/multipage/#determining-the-creation-sandboxing-flags>
